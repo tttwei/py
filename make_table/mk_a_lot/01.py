@@ -9,6 +9,11 @@ import pandas as pd
 
 from application import request_header
 
+pd.set_option('display.max_rows', None)        # 显示所有行
+pd.set_option('display.max_columns', None)     # 显示所有列
+pd.set_option('display.width', None)           # 不按终端宽度折行
+pd.set_option('display.max_colwidth', None)    # 单元格内容不截断
+
 my_json = request_header.taobao_header
 my_json2 = request_header.taobao_dongding_header
 
@@ -16,10 +21,13 @@ today = datetime.now()
 # 计算前一天日期
 yesterday = today - timedelta(days=1)
 # 格式化为字符串
-# yesterday_str = "2026-11-21"
+# yesterday_str = "2026-12-05"
 yesterday_str = yesterday.strftime("%Y-%m-%d")
 print("前一天日期：", yesterday_str)
 print("前一天日期：", type(yesterday_str))
+
+day_ago8 = today - timedelta(days=8)
+day_ago8_str = day_ago8.strftime("%Y%m%d")
 
 # 专属客服
 a01_url = (f'https://sycm.taobao.com/qos/customerRelationship/overView.json?dateType=day&dateRange={yesterday_str}%7C{yesterday_str}&'
@@ -30,6 +38,12 @@ a02_url = (f'https://sycm.taobao.com/xsite/flagShip/member/overview.json?dateTyp
            f'_=1794924854630&token=fdb4a1cd7')
 
 # 淘宝群
+taobaoqun_url = (f'https://h5api.m.taobao.com/h5/mtop.taobao.chatting.seller.data.table/1.0/?jsv=2.6.2&appKey=12574478&t=1796624840202&'
+                 f'sign=7819a2cfe893dfd12ab5ebd546f7eec4&api=mtop.taobao.chatting.seller.data.table'
+                 f'&v=1.0&type=jsonp&dataType=jsonp&timeout=20000&jsonpIncPrefix=mtopjsonp1group&callback=mtopjsonpmtopjsonp1group7&'
+                 f'data=%7B%22searchType%22%3A%22SELLER%22%2C%22groupType%22%3A%22all%22%2C%22startDateInclude%22%3A%22{day_ago8_str}%22%2C%'
+                 f'22endDateInclude%22%3A%22{yesterday.strftime("%Y%m%d")}%22%7D')
+
 
 # 粉丝群
 a03_url = (f'https://sycm.taobao.com/xsite/content/fans/overview.json?dateType=day&dateRange={yesterday_str}%7C{yesterday_str}&'
@@ -48,35 +62,24 @@ a05_url=(f'https://sycm.taobao.com/mc/mq/rivalShop/analysis/getFlowSource/v3.jso
 a06_url=(f'https://sycm.taobao.com/mc/mq/rivalShop/analysis/getFlowSource/v3.json?&dateRange={yesterday_str}%7C{yesterday_str}&dateType=day&pageSize=10&page=1&pageType=all&flowBizType=all&marketVersion=free&indexCode=uv&'
          f'rivalUser1Id=RAzN8HWMghydq7ZcKRgWJpyqZUmkzyzb4gGSwNMUxErSXuzjNk9&rivalUser2Id=RAzN8HWUaW9LvwNWicBqEMqdmC13t7gMDNnmeVuDWmYE65arjx5&'
          f'_=1794925046485&token=c204fbb73')
-# 店铺id
-rivalUser1Id_list = {'RAzN8HWXx11C4gk4uRZiepAAAVGERf5gURWbjqWiiEd5Rweyged':'宋凰',
-                     'RAzN8HWMghydq7ZcKRgWJpyqZUmkzyzb4gGSwNMUxErSXuzjNk9':'宏佳',
-                     'RAzN8HWUaW9LvwNWicBqEMqdmC13t7gMDNnmeVuDWmYE65arjx5':'净乐'}
-# response1 = requests.get(url=a01_url,headers=my_json)
-# time.sleep(2)
-# response2 = requests.get(url=a02_url,headers=my_json)
-# time.sleep(1)
-# response3 = requests.get(url=a03_url,headers=my_json)
-# time.sleep(2)
-# response4 = requests.get(url=a04_url,headers=my_json)
-# time.sleep(2)
-# response5 = requests.get(url=a05_url,headers=my_json2)
-# time.sleep(2)
-# response6 = requests.get(url=a06_url,headers=my_json2)
+
 # time.sleep(2)
 # 私域好友
 def native_friend():
     response1 = requests.get(url=a01_url,headers=my_json)
+    print('网络状态码1', response1.status_code)
     time.sleep(1.5)
-    print('网络状态码', response1.status_code)
 
     response2 = requests.get(url=a02_url,headers=my_json)
+    print('网络状态码2', response2.status_code)
     time.sleep(1.5)
-    print('网络状态码', response2.status_code,response2.json())
 
     response3 = requests.get(url=a03_url,headers=my_json)
-    print('网络状态码', response3.status_code)
-    # time.sleep(1)
+    print('网络状态码3', response3.status_code)
+    time.sleep(2)
+
+    response4 = requests.get(url=taobaoqun_url, headers=my_json)
+    print('网络状态码4', response4.status_code)
 
     # 专属客服
     # print('网络状态码',response1.status_code)
@@ -92,11 +95,29 @@ def native_friend():
     print('增加会员',data2['content']['data']['newMember']['value'])
     print('会员总数',data2['content']['data']['memberCount']['value'])
 
-    # 粉丝群
 
+
+    # 粉丝数
     data3 = response3.json()
     print('新增粉丝数',data3['content']['data']['addFansCnt']['value'])
     print('粉丝总数',data3['content']['data']['totalFansCnt']['value'])
+
+    # 淘宝群
+    data4_text = response4.text
+    # 去掉开头到第一个 "(" 之前，和最后一个 ")"
+    json_str = data4_text[data4_text.index("(") + 1: data4_text.rindex(")")]
+    data4_json = json.loads(json_str)
+
+    print(data4_json)
+    # print(data['data'])
+    print('成员总关系数',data4_json['data']['value']['data'][-1]['pv'])
+    print('新增成员数',data4_json['data']['value']['data'][-1]['new_user_uv'])
+
+    data4_new_user_uv = data4_json['data']['value']['data'][-1]['new_user_uv']
+
+    if data4_new_user_uv == '-':
+        data4_new_user_uv = 0
+    print(data4_new_user_uv)
 
     my_dict1={
         '日期':yesterday_str,
@@ -109,8 +130,8 @@ def native_friend():
         '手动邀请':0,
         '每日增量':data2['content']['data']['newMember']['value'],
         '累计增量会员':data2['content']['data']['memberCount']['value'],
-        '新增人数':0,
-        '累计汇总':0,
+        '新增人数':data4_new_user_uv,
+        '累计汇总':data4_json['data']['value']['data'][-1]['pv'],
         '新增粉丝':data3['content']['data']['addFansCnt']['value'],
         '粉丝汇总':data3['content']['data']['totalFansCnt']['value'],
     }
@@ -262,7 +283,12 @@ def other_shop(data_1,data_2,file_name):
 
                 if '~' in i1['rivalShop1PayByrCnt']['value']:
                     str_arr = i1['rivalShop1PayByrCnt']['value'].split('~')
-                    my_dict2[i1['pageName']['value'] + '（人数）'] = (int(str_arr[0]) + int(str_arr[1])) / 2
+                    # '万' in s1.split('~')[1]
+                    if '万' in str_arr[1]:
+                        s1 = str_arr[1][:-1]
+                        my_dict2[i1['pageName']['value'] + '（人数）'] = (int(str_arr[0]) + int(s1)*10000) / 2
+                    else:
+                        my_dict2[i1['pageName']['value'] + '（人数）'] = (int(str_arr[0]) + int(str_arr[1])) / 2
                 else:
                     my_dict2[i1['pageName']['value'] + '（人数）'] = i1['rivalShop1PayByrCnt']['value']
 
@@ -270,25 +296,48 @@ def other_shop(data_1,data_2,file_name):
                 find_by_key(k, i1[k])
 
     find_by_key('children', data5['data']['data'])
-
+    # 访客数
     if '~' in data_2['data']['rivalShop1']['uv']['value']:
         str_arr1 = data_2['data']['rivalShop1']['uv']['value'].split('~')
-        my_dict2['汇总1'] = (int(str_arr1[0]) + int(str_arr1[1])) / 2
+
+        if '万' in str_arr1[1]:
+            s1 = str_arr1[1][:-1]
+            print(s1)
+            print(int(s1) * 10000)
+            my_dict2['汇总1'] = (int(str_arr1[0]) + int(s1)*10000) / 2
+            print(my_dict2['汇总1'])
+        else:
+            my_dict2['汇总1'] = (int(str_arr1[0]) + int(str_arr1[1])) / 2
     else:
         my_dict2['汇总1'] = data_2['data']['rivalShop1']['uv']['value']
 
+    # 金额数
+
     if '~' in data_2['data']['rivalShop1']['payByrCnt']['value']:
         str_arr2 = data_2['data']['rivalShop1']['payByrCnt']['value'].split('~')
+
+        if '万' in str_arr2[1]:
+            s2 = str_arr2[1][:-1]
+            print(s2)
+            print(int(s2)*10000)
+            my_dict2['汇总2'] = (int(str_arr2[0]) + int(s2)*10000) / 2
+        else:
+            my_dict2['汇总2'] = (int(str_arr2[0]) + int(str_arr2[1])) / 2
+
         my_dict2['汇总2'] =  (int(str_arr2[0]) + int(str_arr2[1])) / 2
     else:
         my_dict2['汇总2'] = data_2['data']['rivalShop1']['payByrCnt']['value']
 
     df2 = pd.DataFrame(my_dict2, index=[0])
+    print(str(df2))
     df2.to_excel(f'./output/d2_{file_name}.xlsx')
 
 def mk_other_shop():
+    rival_user_id_list = {'RAzN8HWXx11C4gk4uRZiepAAAVGERf5gURWbjqWiiEd5Rweyged':'宋凰',
+                         'RAzN8HWMghydq7ZcKRgWJpyqZUmkzyzb4gGSwNMUxErSXuzjNk9':'宏佳',
+                         'RAzN8HWUaW9LvwNWicBqEMqdmC13t7gMDNnmeVuDWmYE65arjx5':'净乐'}
 
-    for i in rivalUser1Id_list.keys():
+    for i in rival_user_id_list.keys():
         # print(type(i))
         url1 = (f'https://sycm.taobao.com/mc/mq/rivalShop/analysis/getFlowSource/v3.json?dateRange={yesterday_str}%7C{yesterday_str}&'
                 f'dateType=day&pageSize=10&page=1&indexCode=uv&'
@@ -307,7 +356,7 @@ def mk_other_shop():
         time.sleep(1.5)
         print('网络状态码：',res2.status_code,res2.json())
 
-        other_shop(res1.json(),res2.json(),rivalUser1Id_list[i])
+        other_shop(res1.json(),res2.json(),rival_user_id_list[i])
 
 
 def mk_self_shop():
