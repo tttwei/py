@@ -21,7 +21,7 @@ today = datetime.now()
 # 计算前一天日期
 yesterday = today - timedelta(days=1)
 # 格式化为字符串
-# yesterday_str = "2026-12-05"
+# yesterday_str = "2026-12-12"
 yesterday_str = yesterday.strftime("%Y-%m-%d")
 print("前一天日期：", yesterday_str)
 print("前一天日期：", type(yesterday_str))
@@ -78,8 +78,8 @@ def native_friend():
     print('网络状态码3', response3.status_code)
     time.sleep(2)
 
-    response4 = requests.get(url=taobaoqun_url, headers=my_json)
-    print('网络状态码4', response4.status_code)
+    # response4 = requests.get(url=taobaoqun_url, headers=my_json)
+    # print('网络状态码4', response4.status_code)
 
     # 专属客服
     # print('网络状态码',response1.status_code)
@@ -103,21 +103,21 @@ def native_friend():
     print('粉丝总数',data3['content']['data']['totalFansCnt']['value'])
 
     # 淘宝群
-    data4_text = response4.text
+    # data4_text = response4.text
     # 去掉开头到第一个 "(" 之前，和最后一个 ")"
-    json_str = data4_text[data4_text.index("(") + 1: data4_text.rindex(")")]
-    data4_json = json.loads(json_str)
-
-    print(data4_json)
-    # print(data['data'])
-    print('成员总关系数',data4_json['data']['value']['data'][-1]['pv'])
-    print('新增成员数',data4_json['data']['value']['data'][-1]['new_user_uv'])
-
-    data4_new_user_uv = data4_json['data']['value']['data'][-1]['new_user_uv']
-
-    if data4_new_user_uv == '-':
-        data4_new_user_uv = 0
-    print(data4_new_user_uv)
+    # json_str = data4_text[data4_text.index("(") + 1: data4_text.rindex(")")]
+    # data4_json = json.loads(json_str)
+    #
+    # print(data4_json)
+    # # print(data['data'])
+    # print('成员总关系数',data4_json['data']['value']['data'][-1]['pv'])
+    # print('新增成员数',data4_json['data']['value']['data'][-1]['new_user_uv'])
+    #
+    # data4_new_user_uv = data4_json['data']['value']['data'][-1]['new_user_uv']
+    # 
+    # if data4_new_user_uv == '-':
+    #     data4_new_user_uv = 0
+    # print(data4_new_user_uv)
 
     my_dict1={
         '日期':yesterday_str,
@@ -130,8 +130,8 @@ def native_friend():
         '手动邀请':0,
         '每日增量':data2['content']['data']['newMember']['value'],
         '累计增量会员':data2['content']['data']['memberCount']['value'],
-        '新增人数':data4_new_user_uv,
-        '累计汇总':data4_json['data']['value']['data'][-1]['pv'],
+        '新增人数':'-',
+        '累计汇总':'-',
         '新增粉丝':data3['content']['data']['addFansCnt']['value'],
         '粉丝汇总':data3['content']['data']['totalFansCnt']['value'],
     }
@@ -211,12 +211,6 @@ def self_shop(data_1,data_2,file_name):
             # n2 = i+'（金额）'
             # print(n2)
             pay_amt2 = str(i['payAmt']['value'])
-            # if '.' in pay_amt2:
-            #     a_0 = pay_amt2.split('.')[0]
-            #     a_1 = pay_amt2.split('.')[1]
-            #     my_dict[i['pageName']['value'] + '（金额）'] = a_0 + '.' +a_1[0:2]
-            # else:
-            #     my_dict[i['pageName']['value'] + '（金额）'] = pay_amt2
 
             my_dict[i['pageName']['value'] + '（金额）'] = Decimal(pay_amt2).quantize(Decimal("0.00"))
 
@@ -233,6 +227,26 @@ def self_shop(data_1,data_2,file_name):
     df1 = pd.DataFrame(my_dict, index=[0])
     print(str(df1))
     df1.to_excel(f'./output/d2_{file_name}.xlsx')
+
+# 1万 ~ 2.5万
+def nowan(s1,s2):
+    str1 = s1.strip()
+    # print(str1)
+    str2 = s2.strip()
+    # print(str2)
+    if '万' in str1:
+        str1 = str1[:-1]
+        str1 = float(str1) * 10000
+    # print('str1:',str1)
+
+    if '万' in str2:
+        str2 = str2[:-1]
+        str2 = float(str2) * 10000
+    # print('str2',str2)
+
+    ave = (int(str1) + int(str2))/2
+    return int(ave)
+
 
 # 其他店铺（单一店铺）
 def other_shop(data_1,data_2,file_name):
@@ -277,18 +291,14 @@ def other_shop(data_1,data_2,file_name):
             if i1['pageName']['value'] in my_dict2_key_list:
                 if '~' in i1['rivalShop1Uv']['value']:
                     str_arr = i1['rivalShop1Uv']['value'].split('~')
-                    my_dict2[i1['pageName']['value']] = (int(str_arr[0]) + int(str_arr[1])) / 2
+                    my_dict2[i1['pageName']['value']] = nowan(str_arr[0],str_arr[1])
                 else:
                     my_dict2[i1['pageName']['value']] = i1['rivalShop1Uv']['value']
 
                 if '~' in i1['rivalShop1PayByrCnt']['value']:
                     str_arr = i1['rivalShop1PayByrCnt']['value'].split('~')
-                    # '万' in s1.split('~')[1]
-                    if '万' in str_arr[1]:
-                        s1 = str_arr[1][:-1]
-                        my_dict2[i1['pageName']['value'] + '（人数）'] = (int(str_arr[0]) + int(s1)*10000) / 2
-                    else:
-                        my_dict2[i1['pageName']['value'] + '（人数）'] = (int(str_arr[0]) + int(str_arr[1])) / 2
+
+                    my_dict2[i1['pageName']['value'] + '（人数）'] = nowan(str_arr[0],str_arr[1])
                 else:
                     my_dict2[i1['pageName']['value'] + '（人数）'] = i1['rivalShop1PayByrCnt']['value']
 
@@ -296,18 +306,14 @@ def other_shop(data_1,data_2,file_name):
                 find_by_key(k, i1[k])
 
     find_by_key('children', data5['data']['data'])
+
+
+
     # 访客数
     if '~' in data_2['data']['rivalShop1']['uv']['value']:
         str_arr1 = data_2['data']['rivalShop1']['uv']['value'].split('~')
 
-        if '万' in str_arr1[1]:
-            s1 = str_arr1[1][:-1]
-            print(s1)
-            print(int(s1) * 10000)
-            my_dict2['汇总1'] = (int(str_arr1[0]) + int(s1)*10000) / 2
-            print(my_dict2['汇总1'])
-        else:
-            my_dict2['汇总1'] = (int(str_arr1[0]) + int(str_arr1[1])) / 2
+        my_dict2['汇总1'] =  nowan(str_arr1[0],str_arr1[1])
     else:
         my_dict2['汇总1'] = data_2['data']['rivalShop1']['uv']['value']
 
@@ -316,15 +322,8 @@ def other_shop(data_1,data_2,file_name):
     if '~' in data_2['data']['rivalShop1']['payByrCnt']['value']:
         str_arr2 = data_2['data']['rivalShop1']['payByrCnt']['value'].split('~')
 
-        if '万' in str_arr2[1]:
-            s2 = str_arr2[1][:-1]
-            print(s2)
-            print(int(s2)*10000)
-            my_dict2['汇总2'] = (int(str_arr2[0]) + int(s2)*10000) / 2
-        else:
-            my_dict2['汇总2'] = (int(str_arr2[0]) + int(str_arr2[1])) / 2
 
-        my_dict2['汇总2'] =  (int(str_arr2[0]) + int(str_arr2[1])) / 2
+        my_dict2['汇总2'] =  nowan(str_arr2[0],str_arr2[1])
     else:
         my_dict2['汇总2'] = data_2['data']['rivalShop1']['payByrCnt']['value']
 
@@ -333,7 +332,8 @@ def other_shop(data_1,data_2,file_name):
     df2.to_excel(f'./output/d2_{file_name}.xlsx')
 
 def mk_other_shop():
-    rival_user_id_list = {'RAzN8HWXx11C4gk4uRZiepAAAVGERf5gURWbjqWiiEd5Rweyged':'宋凰',
+    rival_user_id_list = {
+        'RAzN8HWXx11C4gk4uRZiepAAAVGERf5gURWbjqWiiEd5Rweyged':'宋凰',
                          'RAzN8HWMghydq7ZcKRgWJpyqZUmkzyzb4gGSwNMUxErSXuzjNk9':'宏佳',
                          'RAzN8HWUaW9LvwNWicBqEMqdmC13t7gMDNnmeVuDWmYE65arjx5':'净乐'}
 
@@ -388,7 +388,7 @@ def mk_taobao_broadcast():
 
     taobao_broadcast(res1.json(),res2.json(),'./output/d3_淘宝直播.xlsx')
 
-# 调用
+# # 调用
 print('调用1...........')
 native_friend()
 print('调用2...........')
